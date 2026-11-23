@@ -52,7 +52,7 @@ Weights (`home-mixer/params/param.rs:447-576`, as X published them on 2026-11-18
 | dwell (probability) | 0.05 |
 | photo_expand | 0.05 |
 | quoted_click | 0.05 |
-| post_unexplored | 0.015 (in-network posts only by default) |
+| post_unexplored | 0.015 (in-network posts only by default): P(original, under 24 h old, views below a target that climbs to 3% of the author's followers; `phoenix/xrex/data/recsys/recsys_batch.py:107-135`) |
 | cont_dwell_time | 0.0075 |
 | video_open, video quality view, profile click | 0 |
 | not_dwelled | −0.02 |
@@ -152,7 +152,7 @@ Statements:
 ## Scheduling tools and the API
 
 - No field in the ranking code holds the app that created a post. `client_app_id` in `home-mixer` is the viewer's app, and Phoenix uses it for iOS and Android metrics.
-- The posting app does reach two abuse systems. The `bdsm` bot detector takes it as an input feature (`bdsm/rust/abuse-v3-features/src/lib.rs:188-194`), and BotMaker receives it as `applicationId` (`botmaker/scarecrow_features/src/main/java/com/twitter/scarecrow/features/FeaturesOfTweet.java:66-67`). No published rule uses that field, but X withholds some rules and redacted the `bdsm` thresholds.
+- The posting app does reach two abuse systems. The `bdsm` bot detector takes it as an input feature (`bdsm/rust/abuse-v3-features/src/lib.rs:188-194`), and BotMaker receives it as `applicationId` (`botmaker/scarecrow_features/src/main/java/com/twitter/scarecrow/features/FeaturesOfTweet.java:66-67`). No published BotMaker rule uses that field, but X withholds some rules and redacted the `bdsm` thresholds. One `bdsm` rule reads the dominant posting app in schedulers' favour: the spam challenge (off by default) and the reply-spam suspension act only when the user's posts or replies came mostly through a single one of X's own apps, ≥90% by default (`bdsm/runtime/sink_policy.yaml:38`, `bdsm/runtime/score_results_sink_focal.py:579-581,927-934,1133-1146`); the note at `:541-548` says "Legit API services post via third-party OAuth apps and never pass this gate."
 - There is no evidence that scheduled or API posts get less reach, and none that they are guaranteed safe.
 - Cadence features are not evidence that minute-level timing jitter avoids detection or improves reach. Honour the user's chosen schedule.
 - [X's Manage Posts documentation](https://docs.x.com/x-api/posts/manage-tweets/introduction), checked 2026-10-31, says self-serve replies require the original author to have mentioned or quoted the replying account. It does not clarify self-thread exemptions. postmoderno has since verified that its scheduled self-threads publish (reported 2026-11-02); other API clients may differ.
