@@ -63,7 +63,7 @@ Weights (`home-mixer/params/param.rs:447-576`, as X published them on 2026-11-18
 
 How to read them (the repo's own warning, `README.md`): weights multiply the *predicted probability for this viewer*, not raw counts. "One report cancels 468 likes" is wrong; reports are weighted high because they are more than 1000× rarer than likes. Engagement only trains ranking when it happens on a post served in the Home timeline, so coordinated "go like this" raids from a group chat have no ranking effect (`param.rs:442-446`).
 
-`cont_click_dwell_time` and `cont_dwell_time` multiply a predicted amount of time instead of a probability, so don't compare them with the other rows.
+`cont_dwell_time` multiplies a predicted amount of time instead of a probability, so don't compare it with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
 
 X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-11-17 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −53.07, click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, quote, DM, follow, repost and report held still. Check the file before quoting a number.
 
