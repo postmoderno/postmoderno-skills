@@ -104,7 +104,7 @@ What triggers labels:
 |---|---|---|
 | Engagement baiting / farming (Grok classifier) | post SpamHighRecall, **even for high-reputation accounts** | `grox/flows/ptos/task_write_safety_post_annotations_result_sink.py:233-279` |
 | Promoting shares (Grok classifier, in the repo since 2026-11-13; what counts isn't published) | post SpamHighRecall and PromotesShares, **even for high-reputation accounts** | same file |
-| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies; what those labels do isn't published | same file |
+| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies. Since code published 2026-11-21 the ranker can leave the predicted click or reply out of such a post's score, and the share for PromotesShares. Two switches gate it and both read off: `VMRankerSendEngagementIneligible` in `home-mixer/params/param.rs` (added 2026-11-19) and `ExcludeIneligibleEngagementHeads` in `vm-ranker/params.rs`, the file X's sync doesn't update | same file; `vm-ranker/scoring/value_model.rs:187-235` at commit `52d45989090e63992ba04e4f6cfccd73bf8cc05c` |
 | ≥2 distinct accounts mentioned in the text or tagged in media | sends it to a real-time LLM spam check | `grox/flows/ptos/task_filter.py:37-67` |
 | `llm_slop_post` | post RiskyHighVizReply, 30 days | `abuse-enforcement-service/service-lib/rules/enforcement_post.yaml:39-44` |
 | `llm_slop_user` | account SpamHighRecall, 7 days | `enforcement_user.yaml:118-123` |
@@ -117,6 +117,11 @@ What triggers labels:
 | Mechanical posting cadence | modelled by the `bdsm` bot detector; thresholds redacted | `bdsm/README.md` |
 
 High-reputation accounts (user-cred ≥54, roughly PageRank over follows and recent likes and reposts) are exempt from most rule-based spam labels, but not from the engagement-bait or share-promotion ones.
+
+Two later changes to the enforcement service that sets the `enforcement_*.yaml` labels above (slop, gibberish, fast reply spam), both read at commit `52d45989090e63992ba04e4f6cfccd73bf8cc05c`:
+
+- Since code published 2026-11-24, it skips every automatic action on a reply to a post that typed the reply author's @handle in its own text, and when it can't read that post (`abuse-enforcement-service/service-lib/src/invited_reply.rs`). The handles X puts in front of every reply don't count.
+- Since code published 2026-11-07, it runs those rules only for the classifiers X's operators have named in a console X doesn't publish, unless it is set to ignore the console (`abuse-enforcement-service/service-lib/src/action_control.rs`). So the code can't confirm which of those rules act today.
 
 Statements:
 
