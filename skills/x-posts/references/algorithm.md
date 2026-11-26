@@ -138,7 +138,8 @@ Statements:
 
 ## Media, hashtags, mentions
 
-- Media weights are small (photo expand 0.05; video open and video quality view 0, with video open dropping from 0.02 on 2026-11-05). A video must be over 10 s to count as a quality view.
+- Media weights are small (photo expand 0.05; video open and video quality view 0, with video open dropping from 0.02 on 2026-11-05). A post's shortest video must be over 10 s to count as a quality view, and the weight is skipped for viewers with 10,000+ followers (`home-mixer/util/candidates_util.rs`).
+- Since code published 2026-11-25, the ranking model can learn a "finished the video" prediction, plus two history inputs (which videos a viewer finished, and time on each against its length). All three are off by default (`phoenix/xrex/models/page_rl.py`, `recsys_model.py`, `recsys_feature_prep.py` at `52d45989`). The For You score has no weight for it; the page reranker (off) has one hard-coded to 0 (`home-mixer/scorers/page_decode_rerank_scorer.rs:63`). A finish is time on the post ≥ p × length of the first video, with p = 0.35 + 1.05 / (1 + (length / 50 s)²): about 14 s for a 10 s clip, 47 s for 1 min, 61 s for 2 min. Under about 39 s that means staying on the post longer than the video runs. The prediction head skips views under 3 s, and time past 3 × max(length, 10 s) isn't a finish. Don't promise reach from it until X turns it on.
 - Bier (2026-04-13) encouraged original talking-to-camera video and said reposted or aggregated content can lose up to 90% of impressions.
 - Hashtags: no ranking weight; hashtag abuse is a spam category. Musk (2024-12): "please stop using hashtags."
 - Polls, GIFs, emoji: no evidence either way.
