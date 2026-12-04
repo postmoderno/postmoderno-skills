@@ -73,6 +73,7 @@ Bookmarks are a training label but carry **no weight** in the score.
 
 - Dwell time is predicted with thresholds from 2 s to 120 s on Home (`phoenix/xrex/models/loss_recsys.py`, update 2026-10-08). Click-dwell counts when it exceeds 10 s.
 - Since 2026-10-13, retrieval (which out-of-network posts are even considered) is also trained on posts people "read all the way through".
+- In the published code, a post enters the index the retrieval model reads for Home when someone likes it (`phoenix-rankall-strato/columns/phoenix_rank_all/phoenixRankAllCandidateProcessor.strato:576-580`, `phoenix/xrex/data/retrieval_dataset.py:294`, read at f8902ae). The index holds posts up to a day old. Replies, reposts, community posts, adult posts and posts the visibility rules hide stay out of that index; a video also enters a video index when it is posted. At 32 likes a post enters a second index; the published code does not show what For You reads from it.
 - Post length, line breaks, links and media count are passed to the model as features, but nothing in the repo shows a fixed rule like "longer is better". Length helps only when it holds attention.
 
 ## Adjustments after scoring
