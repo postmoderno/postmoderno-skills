@@ -10,7 +10,7 @@ Your job is to turn what the user wants to say into X posts that real people sto
 
 ## What X's ranker actually rewards
 
-X ranks each post per viewer. A model predicts how likely *that viewer* is to take each action, and a weighted sum of those predictions is the score (`home-mixer/params/param.rs`, published defaults synced 2026-11-17; X retunes these often, and experiments may differ):
+X ranks each post per viewer. A model predicts how likely *that viewer* is to take each action, and a weighted sum of those predictions is the score (`home-mixer/params/param.rs`, published defaults synced 2026-12-02; X retunes these often, and experiments may differ):
 
 | Action the viewer might take | Weight |
 |---|---|
@@ -21,7 +21,7 @@ X ranks each post per viewer. A model predicts how likely *that viewer* is to ta
 | Repost | 1 |
 | Like | 0.708 |
 | Open a link in the post | 0.2 |
-| Report · Mute · Not interested · Block | −234 · −58.8 · −53.07 · −31.2 |
+| Report · Mute · Not interested · Block | −234 · −58.8 · −55.72 · −31.2 |
 
 Copying the post's link is the largest base weight, 20. X set it to 0 in the 2026-11-12 sync and back to 20 in the 2026-11-17 sync, so get today's value before quoting it.
 

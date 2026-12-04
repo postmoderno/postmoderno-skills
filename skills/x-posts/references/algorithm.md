@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576`, as X published them on 2026-11-18 in commit `9081b332f25634db1c3249ebd3d56fba332fd2e6`, synced 2026-11-17; the lines are the same in the 2026-11-14 snapshot):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-03 in commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96`, synced 2026-12-02, where the same block sits at lines 478-613):
 
 | Action | Weight |
 |---|---|
@@ -57,7 +57,7 @@ Weights (`home-mixer/params/param.rs:447-576`, as X published them on 2026-11-18
 | video_open, video quality view, profile click | 0 |
 | not_dwelled | −0.02 |
 | block_author | −31.2 |
-| not_interested | −53.07 |
+| not_interested | −55.72 |
 | mute_author | −58.8 |
 | report | −234 |
 
@@ -65,7 +65,7 @@ How to read them (the repo's own warning, `README.md`): weights multiply the *pr
 
 `cont_dwell_time` multiplies a predicted amount of time instead of a probability, so don't compare it with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
 
-X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-11-17 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −53.07, click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, quote, DM, follow, repost and report held still. Check the file before quoting a number.
+X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-12-02 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −55.72 (the last step, from −53.07, in the repo 2026-12-02), click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, quote, DM, follow, repost and report held still. Check the file before quoting a number.
 
 Bookmarks are a training label but carry **no weight** in the score.
 
@@ -81,7 +81,7 @@ The author diversity and out-of-network values below are defaults in `vm-ranker/
 
 - **Author diversity** (`vm-ranker/params.rs:175-192`): the k-th extra post from the same author in one response is multiplied by `0.75·0.5^k + 0.25`, giving ×1, ×0.625, ×0.44, ×0.34 and never below ×0.25.
 - **Out-of-network discount**: ×0.75 for posts from accounts the viewer doesn't follow, and also for replies and reposts from accounts they do follow.
-- **New-author boost** (`author_cold_start.rs`, `param.rs:663-742`): an original post, from an author with ≤50,000 followers, ≤2 h old, with fewer than 200 home impressions, can take on the score of the post in position 16. One per feed request: X samples a reward from each eligible post's likes per Home view, keeps the top two samples, and lifts whichever of those has the higher ranking score. The post must already rank within the top 97% of scored candidates (`LowImpressionsMaxPositionRatio`), and experiment arms can limit which authors qualify for some viewers; by default every viewer is in the open holdout. In the published defaults the out-of-network and author multipliers apply after the lift (`xai-value-model/scoring.rs`), so a lifted out-of-network post can land lower.
+- **New-author boost** (`author_cold_start.rs`, `param.rs:663-742`): an original post, from an author with ≤50,000 followers, ≤2 h old, with fewer than 200 home impressions, can take on the score of the post in position 16. Since code published 2026-12-03 the post must also be in a language the viewer understands, when X has the viewer's languages; a post with no language code still qualifies (`author_cold_start.rs:122-131`, `:359-362` at `f8902ae4`). One per feed request: X samples a reward from each eligible post's likes per Home view, keeps the top two samples, and lifts whichever of those has the higher ranking score. The post must already rank within the top 97% of scored candidates (`LowImpressionsMaxPositionRatio`), and experiment arms can limit which authors qualify for some viewers; by default every viewer is in the open holdout. In the published defaults the out-of-network and author multipliers apply after the lift (`xai-value-model/scoring.rs`), so a lifted out-of-network post can land lower.
 - **Diversity rerank** (`vm-ranker/`): the top 150 are reordered so posts with similar embeddings aren't stacked together.
 - **Debias**: `VMRankerSendDebiasInputs` has been true since 2026-10-27, but `UserDebiasEnabled` reads false in the lagging `vm-ranker/params.rs`. Whether this step runs is unknown.
 
@@ -104,7 +104,7 @@ What triggers labels:
 |---|---|---|
 | Engagement baiting / farming (Grok classifier) | post SpamHighRecall, **even for high-reputation accounts** | `grox/flows/ptos/task_write_safety_post_annotations_result_sink.py:233-279` |
 | Promoting shares (Grok classifier, in the repo since 2026-11-13; what counts isn't published) | post SpamHighRecall and PromotesShares, **even for high-reputation accounts** | same file |
-| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies. Since code published 2026-11-21 the ranker can leave the predicted click or reply out of such a post's score, and the share for PromotesShares. Two switches gate it and both read off: `VMRankerSendEngagementIneligible` in `home-mixer/params/param.rs` (added 2026-11-19) and `ExcludeIneligibleEngagementHeads` in `vm-ranker/params.rs`, the file X's sync doesn't update | same file; `vm-ranker/scoring/value_model.rs:187-235` at commit `52d45989090e63992ba04e4f6cfccd73bf8cc05c` |
+| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies; since code published 2026-12-02 a post judged a push for replies gets both. Since code published 2026-11-21 the ranker can leave the predicted click or reply out of such a post's score (since 2026-12-02 also the stay after a click), and the share for PromotesShares. Two switches gate it. `VMRankerSendEngagementIneligible` in `home-mixer/params/param.rs` (added 2026-11-19) reads on in the published file from the 2026-12-01 sync on, so the feed looks the labels up for its 200 best-scored posts when it builds a fresh feed rather than reusing stored posts. `ExcludeIneligibleEngagementHeads` in `vm-ranker/params.rs`, the file X's sync doesn't update, still reads off, so the code can't confirm the cut is in use. X's Under the Hood label list says of PROMOTES_REPLIES: "Predicted replies are not counted when ranking this post in the Home timeline." | same file; `vm-ranker/scoring/value_model.rs:189-239` and `under-the-hood/strato/lib/underTheHoodLabels.strato:105-120` at commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96` |
 | ≥2 distinct accounts mentioned in the text or tagged in media | sends it to a real-time LLM spam check | `grox/flows/ptos/task_filter.py:37-67` |
 | `llm_slop_post` | post RiskyHighVizReply, 30 days | `abuse-enforcement-service/service-lib/rules/enforcement_post.yaml:39-44` |
 | `llm_slop_user` | account SpamHighRecall, 7 days | `enforcement_user.yaml:118-123` |
@@ -118,9 +118,10 @@ What triggers labels:
 
 High-reputation accounts (user-cred ≥54, roughly PageRank over follows and recent likes and reposts) are exempt from most rule-based spam labels, but not from the engagement-bait or share-promotion ones.
 
-Two later changes to the enforcement service that sets the `enforcement_*.yaml` labels above (slop, gibberish, fast reply spam), both read at commit `52d45989090e63992ba04e4f6cfccd73bf8cc05c`:
+Later changes to the enforcement service that sets the `enforcement_*.yaml` labels above (slop, gibberish, fast reply spam), read at commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96`:
 
 - Since code published 2026-11-24, it skips every automatic action on a reply to a post that typed the reply author's @handle in its own text, and when it can't read that post (`abuse-enforcement-service/service-lib/src/invited_reply.rs`). The handles X puts in front of every reply don't count.
+- Since code published 2026-12-03, it skips them too on a reply to someone else's reply to the reply author (`invited_reply.rs:46-54`), so answering people who reply to you is covered. A reply to your own reply isn't.
 - Since code published 2026-11-07, it runs those rules only for the classifiers X's operators have named in a console X doesn't publish, unless it is set to ignore the console (`abuse-enforcement-service/service-lib/src/action_control.rs`). So the code can't confirm which of those rules act today.
 
 Statements:
@@ -139,7 +140,7 @@ Statements:
 ## Media, hashtags, mentions
 
 - Media weights are small (photo expand 0.05; video open and video quality view 0, with video open dropping from 0.02 on 2026-11-05). A post's shortest video must be over 10 s to count as a quality view, and the weight is skipped for viewers with 10,000+ followers (`home-mixer/util/candidates_util.rs`).
-- Since code published 2026-11-25, the ranking model can learn a "finished the video" prediction, plus two history inputs (which videos a viewer finished, and time on each against its length). All three are off by default (`phoenix/xrex/models/page_rl.py`, `recsys_model.py`, `recsys_feature_prep.py` at `52d45989`). The For You score has no weight for it; the page reranker (off) has one hard-coded to 0 (`home-mixer/scorers/page_decode_rerank_scorer.rs:63`). A finish is time on the post ≥ p × length of the first video, with p = 0.35 + 1.05 / (1 + (length / 50 s)²): about 14 s for a 10 s clip, 47 s for 1 min, 61 s for 2 min. Under about 39 s that means staying on the post longer than the video runs. The prediction head skips views under 3 s, and time past 3 × max(length, 10 s) isn't a finish. Don't promise reach from it until X turns it on.
+- Since code published 2026-11-25, the ranking model can learn a "finished the video" prediction, plus two history inputs (which videos a viewer finished, and time on each against its length). All three are off by default (`phoenix/xrex/models/page_rl.py`, `recsys_model.py`, `recsys_feature_prep.py` at `52d45989`). Since code published 2026-12-02 the For You score has a weight for it, `CompletionWeight`, set to 0, which counts only for a post whose shortest video is longer than 30 s (`CompletionMinVideoDurationMs`); the page reranker (off) has one hard-coded to 0 (`home-mixer/scorers/page_decode_rerank_scorer.rs:65` at `f8902ae4`). A finish is time on the post ≥ p × length of the first video, with p = 0.35 + 1.05 / (1 + (length / 50 s)²): about 14 s for a 10 s clip, 47 s for 1 min, 61 s for 2 min. Under about 39 s that means staying on the post longer than the video runs. Until 2026-12-02 the prediction head skipped views under 3 s; since then it learns from them as not finished, apart from views carrying the placeholder dwell of 2 s. Time past 3 × max(length, 10 s) isn't a finish. Don't promise reach from it until X turns it on.
 - Bier (2026-04-13) encouraged original talking-to-camera video and said reposted or aggregated content can lose up to 90% of impressions.
 - Hashtags: no ranking weight; hashtag abuse is a spam category. Musk (2024-12): "please stop using hashtags."
 - Polls, GIFs, emoji: no evidence either way.
