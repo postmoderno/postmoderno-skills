@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-03 in commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96`, synced 2026-12-02, where the same block sits at lines 478-613):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-04 in commit `e7afa63da5c74739873b29ba8eda293a731f5d78`, synced 2026-12-03, where the same block sits at lines 484-619):
 
 | Action | Weight |
 |---|---|

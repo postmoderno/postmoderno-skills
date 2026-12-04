@@ -10,7 +10,7 @@ Your job is to turn what the user wants to say into X posts that real people sto
 
 ## What X's ranker actually rewards
 
-X ranks each post per viewer. A model predicts how likely *that viewer* is to take each action, and a weighted sum of those predictions is the score (`home-mixer/params/param.rs`, published defaults synced 2026-12-02; X retunes these often, and experiments may differ):
+X ranks each post per viewer. A model predicts how likely *that viewer* is to take each action, and a weighted sum of those predictions is the score (`home-mixer/params/param.rs`, published defaults synced 2026-12-03; X retunes these often, and experiments may differ):
 
 | Action the viewer might take | Weight |
 |---|---|
