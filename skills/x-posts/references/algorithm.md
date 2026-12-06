@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-04 in commit `e7afa63da5c74739873b29ba8eda293a731f5d78`, synced 2026-12-03, where the same block sits at lines 484-619):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-05 in commit `e19d150d054046b0df526ebd21ac50d818167626`, synced 2026-12-04, where the same block sits at lines 484-619). Since that commit X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (a third, `UserVideoContinuationWeight`, is 0):
 
 | Action | Weight |
 |---|---|
@@ -52,8 +52,10 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 | dwell (probability) | 0.05 |
 | photo_expand | 0.05 |
 | quoted_click | 0.05 |
-| post_unexplored | 0.015 (in-network posts only by default): P(original, under 24 h old, views below a target that climbs to 3% of the author's followers; `phoenix/xrex/data/recsys/recsys_batch.py:107-135`) |
+| post_unexplored | 0.015 (for posts the ranker scores itself also out-of-network, `PostUnexploredIncludeOutOfNetwork` true at `vm-ranker/params.rs:102-107`; a stored score from the `home-mixer` fallback counts in-network posts only): P(original, under 24 h old, views below a target that climbs to 3% of the author's followers; `phoenix/xrex/data/recsys/recsys_batch.py:107-135` in the 2026-11-14 snapshot, `:127-157` at `e19d150`) |
+| profile_visit_secs (ranker file only) | 0.01: P(profile click) × predicted seconds on the profile (`xai-value-model/scoring.rs:229-235`) |
 | cont_dwell_time | 0.0075 |
+| video_continuation (ranker file only) | 0.005: P(video open) × predicted seconds of watching (`xai-value-model/scoring.rs:212-218`) |
 | video_open, video quality view, profile click | 0 |
 | not_dwelled | −0.02 |
 | block_author | −31.2 |
@@ -63,7 +65,7 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 
 How to read them (the repo's own warning, `README.md`): weights multiply the *predicted probability for this viewer*, not raw counts. "One report cancels 468 likes" is wrong; reports are weighted high because they are more than 1000× rarer than likes. Engagement only trains ranking when it happens on a post served in the Home timeline, so coordinated "go like this" raids from a group chat have no ranking effect (`param.rs:442-446`).
 
-`cont_dwell_time` multiplies a predicted amount of time instead of a probability, so don't compare it with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
+`cont_dwell_time`, `profile_visit_secs` and `video_continuation` multiply a predicted amount of time instead of a probability, so don't compare them with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
 
 X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-12-02 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −55.72 (the last step, from −53.07, in the repo 2026-12-02), click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, quote, DM, follow, repost and report held still. Check the file before quoting a number.
 
@@ -78,13 +80,13 @@ Bookmarks are a training label but carry **no weight** in the score.
 
 ## Adjustments after scoring
 
-The author diversity and out-of-network values below are defaults in `vm-ranker/params.rs`, which doesn't follow the synced file: it still lists the like at 0.5. Treat them as approximate.
+The author diversity and out-of-network values below are in `vm-ranker/params.rs`, which X's sync job has kept in step with production since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`). Before that the file lagged; at that commit its values are the ones given here.
 
-- **Author diversity** (`vm-ranker/params.rs:175-192`): the k-th extra post from the same author in one response is multiplied by `0.75·0.5^k + 0.25`, giving ×1, ×0.625, ×0.44, ×0.34 and never below ×0.25.
-- **Out-of-network discount**: ×0.75 for posts from accounts the viewer doesn't follow, and also for replies and reposts from accounts they do follow.
+- **Author diversity** (`vm-ranker/params.rs:217-234` at `e19d150`): the k-th extra post from the same author in one response is multiplied by `0.75·0.5^k + 0.25`, giving ×1, ×0.625, ×0.44, ×0.34 and never below ×0.25.
+- **Out-of-network discount** (`vm-ranker/params.rs:235-240`, `:259-264`): ×0.75 for posts from accounts the viewer doesn't follow, and also for replies and reposts from accounts they do follow.
 - **New-author boost** (`author_cold_start.rs`, `param.rs:663-742`): an original post, from an author with ≤50,000 followers, ≤2 h old, with fewer than 200 home impressions, can take on the score of the post in position 16. Since code published 2026-12-03 the post must also be in a language the viewer understands, when X has the viewer's languages; a post with no language code still qualifies (`author_cold_start.rs:122-131`, `:359-362` at `f8902ae4`). One per feed request: X samples a reward from each eligible post's likes per Home view, keeps the top two samples, and lifts whichever of those has the higher ranking score. The post must already rank within the top 97% of scored candidates (`LowImpressionsMaxPositionRatio`), and experiment arms can limit which authors qualify for some viewers; by default every viewer is in the open holdout. In the published defaults the out-of-network and author multipliers apply after the lift (`xai-value-model/scoring.rs`), so a lifted out-of-network post can land lower.
-- **Diversity rerank** (`vm-ranker/`): the top 150 are reordered so posts with similar embeddings aren't stacked together.
-- **Debias**: `VMRankerSendDebiasInputs` has been true since 2026-10-27, but `UserDebiasEnabled` reads false in the lagging `vm-ranker/params.rs`. Whether this step runs is unknown.
+- **Diversity rerank** (`DppEnabled` true, `vm-ranker/params.rs:307-332`): the top 150 are reordered so posts with similar embeddings aren't stacked together. `DppWindow` is 0, so the history of earlier feed loads the home mixer sends isn't used.
+- **Debias**: `VMRankerSendDebiasInputs` has been true since 2026-10-27, and `UserDebiasEnabled` reads true in the synced `vm-ranker/params.rs` (`:363-386` at `e19d150`). On a freshly built feed the ranker subtracts, from the log-odds of each of those heads (fav, reply, retweet, quote, click, share, share_copylink, share_dm), the gap between the viewer's own logit and the global one, clipped to ±1 (`UserDebiasAlpha` 1.0). A viewer who likes far more than most gets lower predicted likes. The code is published but its trained weights aren't, so how far it moves anyone is unknown.
 
 ## Threads and replies
 
@@ -105,7 +107,7 @@ What triggers labels:
 |---|---|---|
 | Engagement baiting / farming (Grok classifier) | post SpamHighRecall, **even for high-reputation accounts** | `grox/flows/ptos/task_write_safety_post_annotations_result_sink.py:233-279` |
 | Promoting shares (Grok classifier, in the repo since 2026-11-13; what counts isn't published) | post SpamHighRecall and PromotesShares, **even for high-reputation accounts** | same file |
-| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies; since code published 2026-12-02 a post judged a push for replies gets both. Since code published 2026-11-21 the ranker can leave the predicted click or reply out of such a post's score (since 2026-12-02 also the stay after a click), and the share for PromotesShares. Two switches gate it. `VMRankerSendEngagementIneligible` in `home-mixer/params/param.rs` (added 2026-11-19) reads on in the published file from the 2026-12-01 sync on, so the feed looks the labels up for its 200 best-scored posts when it builds a fresh feed rather than reusing stored posts. `ExcludeIneligibleEngagementHeads` in `vm-ranker/params.rs`, the file X's sync doesn't update, has read on since code published 2026-12-04 (`vm-ranker/params.rs:339-343` at commit `e7afa63da5c74739873b29ba8eda293a731f5d78`), so both switches read on in the published code. Because that file isn't synced, the code can't confirm the value X runs. X's Under the Hood label list says of PROMOTES_REPLIES: "Predicted replies are not counted when ranking this post in the Home timeline." | same file; `vm-ranker/scoring/value_model.rs:189-239` and `under-the-hood/strato/lib/underTheHoodLabels.strato:105-120` at commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96` |
+| Promoting clicks or replies (Grok classifier, in the repo since 2026-11-13) | post PromotesClicks or PromotesReplies; since code published 2026-12-02 a post judged a push for replies gets both. Since code published 2026-11-21 the ranker can leave the predicted click or reply out of such a post's score (since 2026-12-02 also the stay after a click), and the share for PromotesShares. Two switches gate it. `VMRankerSendEngagementIneligible` in `home-mixer/params/param.rs` (added 2026-11-19) reads on in the published file from the 2026-12-01 sync on, so the feed looks the labels up for its 200 best-scored posts when it builds a fresh feed rather than reusing stored posts. `ExcludeIneligibleEngagementHeads` in `vm-ranker/params.rs` has read on since code published 2026-12-04 (`vm-ranker/params.rs:339-343` at commit `e7afa63da5c74739873b29ba8eda293a731f5d78`), and on 2026-12-05 X's sync job began keeping that file in step with production, where it still reads on (`:345-350` at `e19d150`). Both switches read on. X's Under the Hood label list says of PROMOTES_REPLIES: "Predicted replies are not counted when ranking this post in the Home timeline." | same file; `vm-ranker/scoring/value_model.rs:189-239` and `under-the-hood/strato/lib/underTheHoodLabels.strato:105-120` at commit `f8902ae4badffed982cf2fabc7fbbf27123c8a96` |
 | ≥2 distinct accounts mentioned in the text or tagged in media | sends it to a real-time LLM spam check | `grox/flows/ptos/task_filter.py:37-67` |
 | `llm_slop_post` | post RiskyHighVizReply, 30 days | `abuse-enforcement-service/service-lib/rules/enforcement_post.yaml:39-44` |
 | `llm_slop_user` | account SpamHighRecall, 7 days | `enforcement_user.yaml:118-123` |
@@ -123,6 +125,7 @@ Later changes to the enforcement service that sets the `enforcement_*.yaml` labe
 
 - Since code published 2026-11-24, it skips every automatic action on a reply to a post that typed the reply author's @handle in its own text, and when it can't read that post (`abuse-enforcement-service/service-lib/src/invited_reply.rs`). The handles X puts in front of every reply don't count.
 - Since code published 2026-12-03, it skips them too on a reply to someone else's reply to the reply author (`invited_reply.rs:46-54`), so answering people who reply to you is covered. A reply to your own reply isn't.
+- Since code published 2026-12-05 (`abuse-enforcement-service/invited-core/src/lib.rs:116-155` at `e19d150`), it also skips them on a reply to a post that quotes the reply author, and on a reply in a conversation the reply author started with limited replies. A reply to the author's own post never counts, even with a self-typed @handle. @handles in a long post's full text count; handles X marks as removed don't. A reply that names the user it answers but not the post, where X's code can't work out the post, is now skipped too, as one whose parent can't be read already was. Account-level decisions a reply set off are skipped when one of the replies behind them was invited, when the triggering one can't be checked, or when too few of the replies' parent posts could be verified as not inviting (`invited_reply.rs:394-474`).
 - Since code published 2026-11-07, it runs those rules only for the classifiers X's operators have named in a console X doesn't publish, unless it is set to ignore the console (`abuse-enforcement-service/service-lib/src/action_control.rs`). So the code can't confirm which of those rules act today.
 
 Statements:
