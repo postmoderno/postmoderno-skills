@@ -34,13 +34,14 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-05 in commit `e19d150d054046b0df526ebd21ac50d818167626`, synced 2026-12-04, where the same block sits at lines 484-619). Since that commit X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (a third, `UserVideoContinuationWeight`, is 0):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (a third, `UserVideoContinuationWeight`, is 0):
 
 | Action | Weight |
 |---|---|
+| post_video | 25.0 since the 2026-12-14 sync, 0 before (in the file since 2026-10-30). Unexplained: the prediction is named after an action `ServerTweetPostVideo` (`phoenix/xrex/data/recsys/constants.py:86-88` at `613091d`), and the published code doesn't say what the action is or how its label is made. The score counts it for every post (`xai-value-model/scoring.rs:261-264`) |
 | share_via_copy_link | 20.0 (0 from the 2026-11-12 sync until the 2026-11-17 sync) |
+| quote | 7.0 (5.0 until the 2026-12-14 sync) |
 | reply | 5.0 (20.0 on original posts between mutual follows) |
-| quote | 5.0 |
 | share_via_dm | 5.0 |
 | follow_author | 4.0 |
 | share | 2.118 |
@@ -59,15 +60,15 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 | video_open, video quality view, profile click | 0 |
 | not_dwelled | −0.02 |
 | block_author | −31.2 |
-| not_interested | −55.72 |
 | mute_author | −58.8 |
+| not_interested | −61.8 |
 | report | −234 |
 
 How to read them (the repo's own warning, `README.md`): weights multiply the *predicted probability for this viewer*, not raw counts. "One report cancels 468 likes" is wrong; reports are weighted high because they are more than 1000× rarer than likes. Engagement only trains ranking when it happens on a post served in the Home timeline, so coordinated "go like this" raids from a group chat have no ranking effect (`param.rs:442-446`).
 
 `cont_dwell_time`, `profile_visit_secs` and `video_continuation` multiply a predicted amount of time instead of a probability, so don't compare them with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
 
-X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-12-02 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −55.72 (the last step, from −53.07, in the repo 2026-12-02), click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, quote, DM, follow, repost and report held still. Check the file before quoting a number.
+X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-12-14 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −61.8 (the last step, from −55.72, in the repo 2026-12-15), quote 5 → 7 (in the repo 2026-12-15), click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, DM, follow, repost and report held still. post_video is not in the first weights: X added it at 0 (in the repo 2026-10-30) and set it to 25 in the 2026-12-14 sync. Check the file before quoting a number.
 
 Bookmarks are a training label but carry **no weight** in the score.
 
