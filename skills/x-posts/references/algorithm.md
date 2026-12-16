@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (a third, `UserVideoContinuationWeight`, is 0):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632; unchanged in `716b683178296a7b109de7c3b16273d7d2ebb040`, published 2026-12-16). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (`UserVideoContinuationWeight` and, since 2026-12-16, `FutureTime5mWeight` are 0):
 
 | Action | Weight |
 |---|---|
@@ -129,7 +129,18 @@ Later changes to the enforcement service that sets the `enforcement_*.yaml` labe
 - Since code published 2026-11-24, it skips every automatic action on a reply to a post that typed the reply author's @handle in its own text, and when it can't read that post (`abuse-enforcement-service/service-lib/src/invited_reply.rs`). The handles X puts in front of every reply don't count.
 - Since code published 2026-12-03, it skips them too on a reply to someone else's reply to the reply author (`invited_reply.rs:46-54`), so answering people who reply to you is covered. A reply to your own reply isn't.
 - Since code published 2026-12-05 (`abuse-enforcement-service/invited-core/src/lib.rs:116-155` at `e19d150`), it also skips them on a reply to a post that quotes the reply author, and on a reply in a conversation the reply author started with limited replies. A reply to the author's own post never counts, even with a self-typed @handle. @handles in a long post's full text count; handles X marks as removed don't. A reply that names the user it answers but not the post, where X's code can't work out the post, is now skipped too, as one whose parent can't be read already was. Account-level decisions a reply set off are skipped when one of the replies behind them was invited, when the triggering one can't be checked, or when too few of the replies' parent posts could be verified as not inviting (`invited_reply.rs:394-474`).
+- Since code published 2026-12-16 (`invited_reply.rs:252-425` at `716b683`), the same check goes up the thread: to as many as seven posts above the one the reply answers, then the thread's first post. It skips the actions when any of them typed the reply author's @handle, answered them or quoted them, when the reply author started the thread (limited replies no longer needed), and when reading the thread fails or takes over 2 seconds. A reply to the author's own post still never counts.
 - Since code published 2026-11-07, it runs those rules only for the classifiers X's operators have named in a console X doesn't publish, unless it is set to ignore the console (`abuse-enforcement-service/service-lib/src/action_control.rs`). So the code can't confirm which of those rules act today.
+
+Search rules, published 2026-12-16 (`visibility-filtering/rules/levels.rs:330-428` at `716b683`). Nothing else published asks for them yet, so the code can't confirm that X's search uses them:
+
+- Hidden from everyone but the author in Top, Latest, Photo and Video: posts labelled SPAM_HIGH_RECALL, SPAM, DUPLICATE_CONTENT, RISKY_HIGH_VIZ_REPLY or SEARCH_BLACKLIST, and accounts labelled SpamHighRecall, ReadOnly, Compromised or ImpersonationHighPrecision.
+- With safe search on (the default, and always for logged-out viewers), also adult content, gore, ABUSIVE, DOWNRANK_SPAM_REPLY and UNTRUSTED_URL posts, and accounts labelled for adult content or spam replies.
+- In Top, Photo and Video, people who don't follow the author also lose Do not amplify, MALICIOUS_URL and NotGraduated.
+- COPYPASTA_SPAM hides a post from everyone in Top, the author included, and from non-followers in Latest.
+- A search scoped to one author (`FromAuthor` in the code, by its name a from: search) skips the safe-search rules, COPYPASTA_SPAM and SEARCH_BLACKLIST, so finding a post that way doesn't show that a plain search finds it.
+
+Video labels: since the same release the feed tells the ranker when one of its 200 best-scored posts has a video labelled as carrying a third party's watermark, static or nearly static, or not high resolution (`home-mixer/scorers/vm_ranker_engagement_labels.rs:31-38`). The published ranker doesn't read them, so the cost is unknown. Uploading the original file without another app's watermark avoids the question.
 
 Statements:
 
