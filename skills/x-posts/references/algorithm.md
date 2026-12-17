@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632; unchanged in `716b683178296a7b109de7c3b16273d7d2ebb040`, published 2026-12-16). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds two of its own above 0, marked below (`UserVideoContinuationWeight` and, since 2026-12-16, `FutureTime5mWeight` are 0):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632; unchanged in `716b683178296a7b109de7c3b16273d7d2ebb040`, published 2026-12-16, and in `309040d8cd96f381f322f477d33d231975821a98`, published 2026-12-17). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds three of its own above 0, marked below (`UserVideoContinuationWeight` is 0):
 
 | Action | Weight |
 |---|---|
@@ -57,6 +57,7 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 | profile_visit_secs (ranker file only) | 0.01: P(profile click) × predicted seconds on the profile (`xai-value-model/scoring.rs:229-235`) |
 | cont_dwell_time | 0.0075 |
 | video_continuation (ranker file only) | 0.005: P(video open) × predicted seconds of watching (`xai-value-model/scoring.rs:212-218`) |
+| future_time_5m (ranker file only) | 0.000225 since the 2026-12-16 sync (`vm-ranker/params.rs:90-95` at `309040d`), 0 before (in the repo since 2026-12-16, synced 2026-12-15): × (the post's predicted seconds − the mean over the scored posts that have one), so it can subtract (`xai-value-model/scoring.rs:67-73, 300-313`). Named future time, 5 minutes (`home_future_time_5m_secs`; the proto slot is `BRIDGE_PROBABILITY`); the published code doesn't say whose time or what it counts. Only the training setup `home_direct_packed_ft5m` learns it, not `home_direct_packed` (`phoenix/xrex/configs/xrecsys.py:757-766`); home-mixer's local fallback, used when the ranker call fails or leaves a post out, scores it at 0 |
 | video_open, video quality view, profile click | 0 |
 | not_dwelled | −0.02 |
 | block_author | −31.2 |
@@ -66,7 +67,7 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 
 How to read them (the repo's own warning, `README.md`): weights multiply the *predicted probability for this viewer*, not raw counts. "One report cancels 468 likes" is wrong; reports are weighted high because they are more than 1000× rarer than likes. Engagement only trains ranking when it happens on a post served in the Home timeline, so coordinated "go like this" raids from a group chat have no ranking effect (`param.rs:442-446`).
 
-`cont_dwell_time`, `profile_visit_secs` and `video_continuation` multiply a predicted amount of time instead of a probability, so don't compare them with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
+`cont_dwell_time`, `profile_visit_secs`, `video_continuation` and `future_time_5m` multiply a predicted amount of time instead of a probability, so don't compare them with the other rows. `cont_click_dwell_time` is a probability despite its name: Phoenix predicts it as a yes or no, a click followed by more than 10 seconds (`phoenix/xrex/configs/xrecsys.py`, `click-dwell-binary`).
 
 X retunes these values. The main changes between the first published weights (2026-08-13) and the 2026-12-14 sync: share_via_copy_link 20 → 0 → 20 (cut in the 2026-11-12 sync, in the repo 2026-11-13; restored in the 2026-11-17 sync, in the repo 2026-11-18), like 0.5 → 0.708, not interested −43.2 → −61.8 (the last step, from −55.72, in the repo 2026-12-15), quote 5 → 7 (in the repo 2026-12-15), click 0.4 → 0.274, share 2.0 → 2.118, dwell 0 → 0.05, cont_click_dwell_time 0 → 0.385, cont_dwell_time 0.004 → 0.0075, video open 0.05 → 0 (it was 0.02 before the 2026-11-05 change). Reply, DM, follow, repost and report held still. post_video is not in the first weights: X added it at 0 (in the repo 2026-10-30) and set it to 25 in the 2026-12-14 sync. Check the file before quoting a number.
 
