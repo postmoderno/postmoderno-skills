@@ -34,7 +34,7 @@ X changes these numbers about four times a week, so the table below is a snapsho
 
 If neither works, use the table and tell the user its date. Where a fetched value differs from this file, the fetched one is right for the weights; the rest of this file (filters, labels, links, Premium) is still the 2026-11-14 reading.
 
-Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632; unchanged in `716b683178296a7b109de7c3b16273d7d2ebb040`, published 2026-12-16, and in `309040d8cd96f381f322f477d33d231975821a98`, published 2026-12-17). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds three of its own above 0, marked below (`UserVideoContinuationWeight` is 0):
+Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values as X published them on 2026-12-15 in commit `613091db2800fe843e3a3957eb3edf44e71215aa`, synced 2026-12-14, where the same block sits at lines 497-632; unchanged in `716b683178296a7b109de7c3b16273d7d2ebb040`, published 2026-12-16, and in `309040d8cd96f381f322f477d33d231975821a98`, published 2026-12-17; `706805eb64838b32149655d53aad106794f71122`, published 2026-12-18 and synced 2026-12-17, moved only `post_unexplored`). Since code published 2026-12-05 (`e19d150d054046b0df526ebd21ac50d818167626`) X also syncs `vm-ranker/params.rs`, the file its README says the ranking service scores with; `home-mixer` is its local fallback. Both files hold the same values for these weights, and the ranker's file adds three of its own above 0, marked below (`UserVideoContinuationWeight` is 0):
 
 | Action | Weight |
 |---|---|
@@ -53,7 +53,7 @@ Weights (`home-mixer/params/param.rs:447-576` in the 2026-11-14 snapshot; values
 | dwell (probability) | 0.05 |
 | photo_expand | 0.05 |
 | quoted_click | 0.05 |
-| post_unexplored | 0.015 (for posts the ranker scores itself also out-of-network, `PostUnexploredIncludeOutOfNetwork` true at `vm-ranker/params.rs:102-107`; a stored score from the `home-mixer` fallback counts in-network posts only): P(original, under 24 h old, views below a target that climbs to 3% of the author's followers; `phoenix/xrex/data/recsys/recsys_batch.py:107-135` in the 2026-11-14 snapshot, `:127-157` at `e19d150`) |
+| post_unexplored | 0.02 since the 2026-12-17 sync, 0.015 from the 2026-10-06 sync until then, 0.02 before (`home-mixer/params/param.rs:570-575`, `vm-ranker/params.rs:102-107` at `706805e`; for posts the ranker scores itself also out-of-network, `PostUnexploredIncludeOutOfNetwork` true at `vm-ranker/params.rs:108-113` at `706805e`; a stored score from the `home-mixer` fallback counts in-network posts only): P(original, under 24 h old, views below a target that climbs to 3% of the author's followers; `phoenix/xrex/data/recsys/recsys_batch.py:107-135` in the 2026-11-14 snapshot, `:127-157` at `e19d150`) |
 | profile_visit_secs (ranker file only) | 0.01: P(profile click) × predicted seconds on the profile (`xai-value-model/scoring.rs:229-235`) |
 | cont_dwell_time | 0.0075 |
 | video_continuation (ranker file only) | 0.005: P(video open) × predicted seconds of watching (`xai-value-model/scoring.rs:212-218`) |
@@ -141,7 +141,7 @@ Search rules, published 2026-12-16 (`visibility-filtering/rules/levels.rs:330-42
 - COPYPASTA_SPAM hides a post from everyone in Top, the author included, and from non-followers in Latest.
 - A search scoped to one author (`FromAuthor` in the code, by its name a from: search) skips the safe-search rules, COPYPASTA_SPAM and SEARCH_BLACKLIST, so finding a post that way doesn't show that a plain search finds it.
 
-Video labels: since the same release the feed tells the ranker when one of its 200 best-scored posts has a video labelled as carrying a third party's watermark, static or nearly static, or not high resolution (`home-mixer/scorers/vm_ranker_engagement_labels.rs:31-38`). The published ranker doesn't read them, so the cost is unknown. Uploading the original file without another app's watermark avoids the question.
+Video labels: since the same release the feed tells the ranker when one of its 200 best-scored posts has a video labelled as carrying a third party's watermark, static or nearly static, or not high resolution (`home-mixer/scorers/vm_ranker_engagement_labels.rs:31-38`). The published ranker doesn't read them, so the cost is unknown. Uploading the original file without another app's watermark avoids the question. Since code published 2026-12-18 (`706805e`), a post whose media came from another post also carries that post's three video labels to the ranker (`home-mixer/scorers/vm_ranker.rs:193-211`; the source posts come from `home-mixer/candidate_hydrators/media_info_hydrator.rs:48`), so reusing someone else's video brings its labels along.
 
 Statements:
 
