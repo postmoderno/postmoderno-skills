@@ -25,7 +25,7 @@ The skills don't make up facts, numbers or stories for you. If a post needs a de
 
 **Claude apps (claude.ai, desktop)**
 
-Zip the folder for each skill you want and upload it under Settings → Capabilities → Skills:
+Zip the folder for each skill you want, open [claude.ai/plugins](https://claude.ai/plugins), and choose Add → Upload plugin:
 
 ```
 git clone https://github.com/postmoderno/postmoderno-skills
